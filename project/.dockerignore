@@ -1,0 +1,10 @@
+.git
+.openai
+node_modules
+dist
+data
+public/lab
+.env
+*.zip
+books
+public/papers

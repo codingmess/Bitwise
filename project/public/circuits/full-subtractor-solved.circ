@@ -1,0 +1,128 @@
+<?xml version='1.0' encoding='utf-8'?>
+<project source="5.0.0" version="1.0">
+  <lib desc="#Wiring" name="0" />
+  <lib desc="#Gates" name="1" />
+  <lib desc="#Plexers" name="2" />
+  <lib desc="#Arithmetic" name="3" />
+  <lib desc="#FPArithmetic" name="4" />
+  <lib desc="#Memory" name="5" />
+  <lib desc="#I/O" name="6" />
+  <lib desc="#TTL" name="7" />
+  <lib desc="#TCL" name="8" />
+  <lib desc="#Base" name="9" />
+  <lib desc="#BFH-Praktika" name="10" />
+  <lib desc="#Input/Output-Extra" name="11" />
+  <lib desc="#Soc" name="12" />
+  <main name="main" />
+  <mappings>
+    <tool map="Button2" name="Menu Tool" />
+    <tool map="Button3" name="Menu Tool" />
+  </mappings>
+  <toolbar>
+    <tool name="Poke Tool" />
+    <tool name="Edit Tool" />
+    <tool name="Wiring Tool" />
+    <tool name="Text Tool" />
+    <sep />
+    <tool name="Pin" />
+    <tool name="Pin">
+      <a name="type" val="output" />
+      <a name="facing" val="west" />
+    </tool>
+    <tool name="NOT Gate" />
+    <tool name="AND Gate" />
+    <tool name="OR Gate" />
+    <tool name="XOR Gate" />
+    <tool name="NOR Gate" />
+    <tool name="NAND Gate" />
+    <tool name="XNOR Gate" />
+  </toolbar>
+  <circuit name="main">
+    <a name="appearance" val="logisim_evolution" />
+    <a name="circuit" val="main" />
+    <comp lib="0" loc="(60,40)" name="Pin">
+      <a name="label" val="A" />
+      <a name="appearance" val="NewPins" />
+    </comp>
+    <comp lib="0" loc="(60,70)" name="Pin">
+      <a name="label" val="B" />
+      <a name="appearance" val="NewPins" />
+    </comp>
+    <comp lib="0" loc="(60,100)" name="Pin">
+      <a name="label" val="Bin" />
+      <a name="appearance" val="NewPins" />
+    </comp>
+    <comp lib="0" loc="(630,360)" name="Pin">
+      <a name="facing" val="west" />
+      <a name="type" val="output" />
+      <a name="labelloc" val="east" />
+      <a name="label" val="D" />
+      <a name="appearance" val="NewPins" />
+    </comp>
+    <comp lib="0" loc="(630,540)" name="Pin">
+      <a name="facing" val="west" />
+      <a name="type" val="output" />
+      <a name="labelloc" val="east" />
+      <a name="label" val="Bout" />
+      <a name="appearance" val="NewPins" />
+    </comp>
+    <comp lib="1" loc="(230,180)" name="XOR Gate">
+      <a name="inputs" val="2" />
+      <a name="size" val="50" />
+    </comp>
+    <comp lib="1" loc="(230,240)" name="NOT Gate">
+    </comp>
+    <comp lib="1" loc="(350,300)" name="AND Gate">
+      <a name="inputs" val="2" />
+      <a name="size" val="50" />
+    </comp>
+    <comp lib="1" loc="(350,360)" name="XOR Gate">
+      <a name="inputs" val="2" />
+      <a name="size" val="50" />
+    </comp>
+    <comp lib="1" loc="(350,420)" name="NOT Gate">
+    </comp>
+    <comp lib="1" loc="(460,480)" name="AND Gate">
+      <a name="inputs" val="2" />
+      <a name="size" val="50" />
+    </comp>
+    <comp lib="1" loc="(550,540)" name="OR Gate">
+      <a name="inputs" val="2" />
+      <a name="size" val="50" />
+    </comp>
+    <wire from="(60,40)" to="(110,40)" />
+    <wire from="(110,40)" to="(110,160)" />
+    <wire from="(110,160)" to="(110,240)" />
+    <wire from="(110,160)" to="(170,160)" />
+    <wire from="(110,240)" to="(200,240)" />
+    <wire from="(60,70)" to="(130,70)" />
+    <wire from="(130,70)" to="(130,200)" />
+    <wire from="(130,200)" to="(130,320)" />
+    <wire from="(130,200)" to="(170,200)" />
+    <wire from="(130,320)" to="(300,320)" />
+    <wire from="(60,100)" to="(150,100)" />
+    <wire from="(150,100)" to="(150,380)" />
+    <wire from="(150,380)" to="(150,500)" />
+    <wire from="(150,380)" to="(290,380)" />
+    <wire from="(150,500)" to="(410,500)" />
+    <wire from="(230,180)" to="(250,180)" />
+    <wire from="(250,180)" to="(250,340)" />
+    <wire from="(250,340)" to="(250,420)" />
+    <wire from="(250,340)" to="(290,340)" />
+    <wire from="(250,420)" to="(320,420)" />
+    <wire from="(230,240)" to="(270,240)" />
+    <wire from="(270,240)" to="(270,280)" />
+    <wire from="(270,280)" to="(300,280)" />
+    <wire from="(350,300)" to="(370,300)" />
+    <wire from="(370,300)" to="(370,520)" />
+    <wire from="(370,520)" to="(500,520)" />
+    <wire from="(350,360)" to="(630,360)" />
+    <wire from="(350,420)" to="(390,420)" />
+    <wire from="(390,420)" to="(390,460)" />
+    <wire from="(390,460)" to="(410,460)" />
+    <wire from="(460,480)" to="(480,480)" />
+    <wire from="(480,480)" to="(480,560)" />
+    <wire from="(480,560)" to="(500,560)" />
+    <wire from="(550,540)" to="(630,540)" />
+  </circuit>
+</project>

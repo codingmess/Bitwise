@@ -1,0 +1,10 @@
+PRAGMA foreign_keys=ON;
+PRAGMA journal_mode=WAL;
+CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY,email TEXT UNIQUE NOT NULL,hash TEXT NOT NULL,salt TEXT NOT NULL,admin INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY,user_id INTEGER NOT NULL REFERENCES users(id),expires INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS lessons(id INTEGER PRIMARY KEY,title TEXT NOT NULL,body TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS progress(user_id INTEGER REFERENCES users(id),lesson_id INTEGER REFERENCES lessons(id),PRIMARY KEY(user_id,lesson_id));
+CREATE TABLE IF NOT EXISTS questions(id INTEGER PRIMARY KEY,lesson_id INTEGER REFERENCES lessons(id),prompt TEXT NOT NULL,options TEXT NOT NULL,answer INTEGER NOT NULL,explanation TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS attempts(id INTEGER PRIMARY KEY,user_id INTEGER REFERENCES users(id),question_id INTEGER REFERENCES questions(id),choice INTEGER NOT NULL,correct INTEGER NOT NULL);
+INSERT OR IGNORE INTO lessons VALUES(1,'Build a half adder','A half adder adds two bits. Connect A and B to XOR for the sum and to AND for the carry. In the workbench, set both inputs high and observe each output.');
+INSERT OR IGNORE INTO questions VALUES(1,1,'With A = 1 and B = 1, what are SUM and CARRY?','["0 and 0","0 and 1","1 and 0","1 and 1"]',1,'One plus one is binary 10. The low bit is 0 and the carry bit is 1.');

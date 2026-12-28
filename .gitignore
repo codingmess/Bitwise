@@ -1,0 +1,9 @@
+.env
+.env.*
+!.env.example
+*.zip
+*.sqlite*
+*.db*
+*.log
+node_modules/
+__pycache__/

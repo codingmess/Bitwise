@@ -1,0 +1,32 @@
+services:
+  web:
+    image: bitwise-local
+    build: .
+    restart: unless-stopped
+    volumes:
+      - db:/data
+  https:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on: [web]
+    environment:
+      DOMAIN: ${DOMAIN:?Set the deployment hostname}
+    ports: ["80:80", "443:443"]
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificates:/data
+      - caddyconfig:/config
+  backup:
+    image: bitwise-local
+    depends_on: [web]
+    restart: unless-stopped
+    entrypoint: ["/bin/sh","-c"]
+    command: ["while true; do node server/backup.js && sleep 86400 || sleep 60; done"]
+    volumes:
+      - db:/data
+      - backups:/backups
+volumes:
+  db:
+  backups:
+  certificates:
+  caddyconfig:

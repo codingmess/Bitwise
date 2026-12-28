@@ -1,0 +1,386 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BITWISE: see how a computer works, one bit at a time</title>
+<meta name="description" content="BITWISE makes Applied Digital Logic Design easier to learn. A Design Thinking project from RV College of Engineering.">
+<meta property="og:title" content="BITWISE: flip a bit, understand why">
+<meta property="og:description" content="Zoom from a single bit to a whole processor, then see how BITWISE teaches every block.">
+<meta name="theme-color" content="#03060d">
+<link rel="stylesheet" href="fonts.css">
+<style>
+:root{--ink:#03060d;--deep:#0a1122;--line:#1e2d52;--text:#f3f7ff;--mute:#96a8c9;--live:#4fe3ac;--blue:#86b8ff;--amber:#ffc46b;
+ --d:'Space Grotesk','Segoe UI',sans-serif;--b:'IBM Plex Sans','Segoe UI',sans-serif;--m:'IBM Plex Mono',Consolas,monospace}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--ink);color:var(--text);font:400 1.0625rem/1.6 var(--b);overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:var(--d);line-height:1.02;letter-spacing:-.04em;text-wrap:balance}
+h2{font-size:clamp(2.4rem,6.4vw,5.4rem)}h3{font-size:clamp(1.4rem,2.6vw,2rem);letter-spacing:-.025em;line-height:1.1}
+button{font:inherit;color:inherit;cursor:pointer}a{color:var(--blue)}
+:focus-visible{outline:3px solid var(--live);outline-offset:3px}
+.wrap{width:min(72rem,100% - 2.5rem);margin-inline:auto}
+.lead{color:var(--mute);font-size:clamp(1.1rem,1.7vw,1.35rem);max-width:36rem;margin-top:1.2rem;text-wrap:pretty}
+nav{position:fixed;inset:0 0 auto;z-index:9;display:flex;justify-content:space-between;align-items:center;height:3.5rem;padding:0 clamp(1rem,4vw,3rem);background:linear-gradient(#03060de6,#03060d00);font-family:var(--d)}
+nav div{display:flex;gap:clamp(.8rem,2.5vw,2rem)}nav a{color:var(--mute);text-decoration:none;font-size:.9rem}nav a:hover{color:var(--text)}
+#progress{position:fixed;top:0;left:0;height:2px;width:100%;background:var(--live);transform-origin:left;transform:scaleX(0);z-index:10}
+
+/* zoom */
+.zoom{height:620vh;position:relative}
+.view{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.intro{position:absolute;inset:4.5rem 0 auto;text-align:center;padding:0 1.25rem;pointer-events:none}
+.intro h1{font-size:clamp(3.2rem,min(11vw,15vh),9.5rem);background:linear-gradient(#fff 40%,#8fa8d8);-webkit-background-clip:text;background-clip:text;color:transparent}
+.intro p{color:var(--mute);margin-top:.6rem;font-size:clamp(1rem,1.6vw,1.25rem)}
+.cap{position:absolute;left:clamp(1.25rem,6vw,5rem);right:1.25rem;bottom:clamp(2rem,7vh,4.5rem);max-width:32rem;opacity:0;transform:translateY(14px);transition:opacity .35s,transform .35s;pointer-events:none;text-shadow:0 0 18px var(--ink),0 0 8px var(--ink)}
+.cap.on{opacity:1;transform:none}.cap p{color:var(--mute);margin-top:.6rem}
+.view::after{content:"";position:absolute;inset:auto 0 0;height:32%;background:linear-gradient(#03060d00,#03060de6 55%,#03060d);pointer-events:none;opacity:var(--scrim,0);transition:opacity .35s}
+.cap,.rail,.hint{z-index:1}
+.hint{position:absolute;right:clamp(1rem,4vw,3rem);bottom:1.4rem;font:500 .85rem var(--m);color:var(--mute)}
+.rail{position:absolute;right:clamp(.8rem,2.5vw,2rem);top:50%;translate:0 -50%;display:grid;gap:.6rem}.rail i{width:6px;height:6px;border-radius:9px;background:#2a3b66;transition:.3s}.rail i.on{height:26px;background:var(--live)}
+
+/* playground */
+.pad{padding:clamp(6rem,13vw,11rem) 0;position:relative}
+.machine{margin-top:3.5rem;border:1px solid var(--line);border-radius:32px;padding:clamp(1rem,3vw,2.5rem);background:radial-gradient(40rem 18rem at 50% 115%,#16735544,transparent),linear-gradient(#0b1430,#060b19)}
+.row8{display:grid;grid-template-columns:4.5rem repeat(9,1fr) 3.5rem;gap:clamp(3px,.8vw,10px);align-items:center;margin:.7rem 0}
+.row8>span:not(.lamp){font:500 .9rem var(--m);color:var(--mute)}.row8>output{font:600 1.4rem var(--m);text-align:right}
+.sw{aspect-ratio:3/4;border-radius:999px;border:1px solid #2b3f6e;background:#0c1630;font:600 clamp(.8rem,2.2vw,1.5rem) var(--m);min-width:0;transition:background .2s,box-shadow .2s,transform .2s}
+.sw:hover{transform:translateY(-3px)}.sw[aria-pressed=true]{background:var(--blue);color:#04102a;box-shadow:0 0 30px -6px var(--blue)}
+.lamp{aspect-ratio:1;border-radius:50%;border:1px solid #2b3f6e;display:grid;place-items:center;font:600 clamp(.8rem,2vw,1.4rem) var(--m);transition:.18s}
+.lamp.on{background:var(--live);color:#04160f;box-shadow:0 0 34px -4px var(--live)}
+.carries i{height:8px;width:8px;border-radius:9px;background:#22345c;justify-self:center;transition:.15s}.carries i.on{background:var(--amber);box-shadow:0 0 12px var(--amber)}
+hr{border:0;border-top:1px solid var(--line);margin:1rem 0}
+.story{text-align:center;font:500 1rem var(--m);color:var(--mute);margin-top:1.4rem}.story b{color:var(--amber)}
+
+/* showcase */
+.tabs{display:flex;flex-wrap:wrap;gap:.5rem;margin:3rem 0 1.5rem}
+.tabs button{background:none;border:1px solid var(--line);border-radius:99px;padding:.6rem 1.2rem;font-family:var(--d)}.tabs button[aria-selected=true]{background:var(--text);color:var(--ink);border-color:var(--text)}
+.frame{perspective:1600px}.screen{position:relative;aspect-ratio:16/10;border-radius:20px;border:1px solid #2b3f6e;overflow:hidden;background:var(--deep);box-shadow:0 60px 120px -50px #2f7dff66,0 0 0 8px #0b1226;transform-origin:50% 100%;will-change:transform}
+.screen img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .45s}.screen img.on{opacity:1}
+.note{color:var(--mute);margin-top:1.8rem;min-height:3.4rem;max-width:40rem}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(16rem,1fr));gap:0 3rem;margin-top:3rem}
+.facts p{border-top:1px solid var(--line);padding:1.1rem 0;font:500 1.25rem/1.4 var(--d);color:var(--mute)}.facts b{color:var(--text)}
+
+/* survey */
+.survey{display:grid;grid-template-columns:1fr 1fr;gap:4rem;align-items:center;margin-top:3.5rem}
+.dots{display:grid;grid-template-columns:repeat(7,1fr);gap:clamp(8px,1.6vw,18px)}.dots i{aspect-ratio:1;border-radius:50%;background:#131f3d;transition:background .35s,box-shadow .35s,transform .35s}.dots i.on{background:var(--live);box-shadow:0 0 18px -3px var(--live);transform:scale(1.06)}
+.count{font:700 clamp(3.5rem,8vw,6.5rem)/1 var(--d);letter-spacing:-.05em}.count small{font-size:.3em;color:var(--mute);letter-spacing:0;margin-left:.5rem}
+.asks{display:grid;margin-top:1.5rem}.asks button{background:none;border:0;border-top:1px solid var(--line);text-align:left;padding:.9rem 0;color:var(--mute);font:500 1.1rem var(--d);transition:color .2s}.asks button[aria-pressed=true]{color:var(--text)}
+
+/* process */
+.path{position:relative;margin-top:4rem;padding-left:3rem}
+.path::before,.path::after{content:"";position:absolute;left:6px;top:.6rem;bottom:.6rem;width:2px;background:var(--line)}
+.path::after{background:linear-gradient(var(--live),var(--blue));transform-origin:top;transform:scaleY(var(--fill,0))}
+.stage{position:relative;display:grid;grid-template-columns:14rem 1fr;gap:2rem;padding:2.2rem 0}
+.stage::before{content:"";position:absolute;left:-3rem;top:2.6rem;width:14px;height:14px;border-radius:50%;background:var(--ink);border:2px solid var(--line);z-index:1;transition:.3s}
+.stage.on::before{background:var(--live);border-color:var(--live);box-shadow:0 0 18px var(--live)}
+.stage p{color:var(--mute);max-width:38rem;font-size:1.15rem}.stage p strong{color:var(--text);font-weight:600}
+
+/* end */
+.end{text-align:center;background:radial-gradient(55rem 30rem at 50% 105%,#1d9b7255,transparent 70%)}
+.laptop{display:flex;flex-wrap:wrap;justify-content:center;gap:1rem;margin-top:3rem}
+.laptop div{border:1px solid var(--line);border-radius:18px;padding:1.2rem 1.4rem;width:17rem;text-align:left;background:#0a112299}.laptop b{display:block;font-family:var(--d)}.laptop span{color:var(--mute);font-size:.95rem}
+.go{display:inline-block;margin-top:2.5rem;background:var(--live);color:#04160f;text-decoration:none;font:700 1.05rem var(--d);padding:.9rem 1.8rem;border-radius:99px}
+footer{border-top:1px solid var(--line);padding:2.5rem 0 3.5rem;color:var(--mute);font-size:.9rem}
+
+.js .rise{opacity:0;transform:translateY(34px);transition:opacity .8s,transform .8s cubic-bezier(.2,.7,.2,1)}.js .rise.seen{opacity:1;transform:none}
+@media(max-width:760px){
+ .survey{grid-template-columns:1fr;gap:2.5rem}.stage{grid-template-columns:1fr;gap:.5rem}
+ .row8{grid-template-columns:repeat(9,1fr)}.row8>span:not(.lamp),.row8>output{grid-column:1/-1;text-align:left}
+ nav div a:not(:first-child){display:none}.rail{display:none}.hint{display:none}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}.js .rise{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+<div id="progress"></div>
+<nav><strong>BITWISE</strong><div><a href="#try">Try it</a><a href="#inside">Inside</a><a href="#why">Why</a><a href="#process">Our process</a></div></nav>
+
+<main>
+<section class="zoom" id="zoom" aria-label="A zoom from one bit out to a processor">
+ <div class="view">
+  <canvas id="chip" role="img" aria-label="A glowing bit that becomes a gate, an adder and then a processor as you scroll"></canvas>
+  <div class="intro" id="intro"><h1>Flip a bit.</h1><p>Scroll, and watch it become a computer.</p></div>
+  <div class="cap"><h3>Two signals meet at a gate.</h3><p>This XOR gate answers 1 only when its inputs differ. That single rule is the heart of adding.</p></div>
+  <div class="cap"><h3>Five gates can add.</h3><p>Together they make a full adder: two bits and a carry in, a sum and a carry out. Unit 2A.</p></div>
+  <div class="cap"><h3>Chain them, and numbers add up.</h3><p>Each carry ripples into the next adder. That delay is why faster lookahead circuits exist.</p></div>
+  <div class="cap"><h3>Now it is a processor.</h3><p>Registers, control, arithmetic and cache. That is your ADLD semester, and BITWISE takes you through every block.</p></div>
+  <div class="rail" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+  <span class="hint">scroll</span>
+ </div>
+</section>
+
+<section class="pad" id="try"><div class="wrap">
+ <h2 class="rise">Now add two numbers yourself.</h2>
+ <p class="lead rise">Switch any bit. The amber dots show the carry travelling from right to left, one adder at a time.</p>
+ <div class="machine rise">
+  <div class="row8" id="rowA"><span>A</span><i></i></div>
+  <div class="row8" id="rowB"><span>B</span><i></i></div>
+  <div class="row8 carries" id="rowC"><span>carry</span></div>
+  <hr>
+  <div class="row8" id="rowS"><span>A + B</span></div>
+  <p class="story" id="story" aria-live="polite"></p>
+ </div>
+</div></section>
+
+<section class="pad" id="inside"><div class="wrap">
+ <h2 class="rise">Built so it finally clicks.</h2>
+ <p class="lead rise">BITWISE runs on a laptop, beside Logisim, with your own textbooks behind it.</p>
+ <div class="tabs rise" role="tablist">
+  <button role="tab" aria-selected="true">Live circuits</button><button role="tab" aria-selected="false">Step by step</button><button role="tab" aria-selected="false">Plain English</button><button role="tab" aria-selected="false">Exam prep</button>
+ </div>
+ <div class="frame rise"><div class="screen" id="screen">
+  <img class="on" src="img/circuit.jpg" alt="A circuit in a lesson with its wires lit" width="1920" height="1200">
+  <img src="img/steps.jpg" alt="Booth's multiplication shown register by register" width="1920" height="1200">
+  <img src="img/plain.jpg" alt="A lesson with a plain English summary on top" width="1920" height="1200">
+  <img src="img/exam.jpg" alt="Exam preparation with progress for each unit" width="1920" height="1200">
+ </div></div>
+ <p class="note" id="note" aria-live="polite"></p>
+ <div class="facts">
+  <p class="rise"><b>53 lessons</b>, each with a plain English summary and an everyday example.</p>
+  <p class="rise"><b>9 circuits</b> you can switch here, then open ready-wired in Logisim.</p>
+  <p class="rise"><b>180 exam questions</b> with answers, including two previous semester papers.</p>
+  <p class="rise"><b>45 video lectures</b> by Dr K Badari Nath and Prapulla S B, sorted by unit.</p>
+  <p class="rise"><b>4 animations</b> for Booth, division, cache mapping and control steps.</p>
+  <p class="rise"><b>Decoder</b>, a chatbot that searches your textbooks and runs on free AI models.</p>
+ </div>
+</div></section>
+
+<section class="pad" id="why"><div class="wrap">
+ <h2 class="rise">We asked before we built.</h2>
+ <p class="lead rise">42 students answered our survey. Each dot is one of them.</p>
+ <div class="survey rise">
+  <div class="dots" id="dots" aria-hidden="true"></div>
+  <div><p class="count"><span id="n">0</span><small>of 42</small></p>
+   <div class="asks" id="asks">
+    <button data-n="33">watch YouTube first when they are stuck</button>
+    <button data-n="33">want simpler language</button>
+    <button data-n="31">find combinational circuits confusing</button>
+    <button data-n="29">find sequential circuits confusing</button>
+    <button data-n="23">often don't know what to study next</button>
+   </div>
+  </div>
+ </div>
+</div></section>
+
+<section class="pad" id="process"><div class="wrap">
+ <h2 class="rise">How we got here.</h2>
+ <div class="path" id="path">
+  <div class="stage"><h3>Empathise</h3><p>We surveyed <strong>42 students</strong> about where digital logic gets hard and what they do when it does.</p></div>
+  <div class="stage"><h3>Define</h3><p>Students can read a truth table, but <strong>cannot see why the circuit behaves that way</strong>, and often do not know what to study next.</p></div>
+  <div class="stage"><h3>Ideate</h3><p>Circuits that light up, explanations in everyday words, lectures from our own college and exam practice <strong>in one place</strong>.</p></div>
+  <div class="stage"><h3>Prototype</h3><p><strong>BITWISE</strong>, a working site on our laptop that opens Logisim next to the lesson.</p></div>
+  <div class="stage"><h3>Test</h3><p>Next, classmates use it while we watch where they get stuck. <strong>What breaks, we fix.</strong></p></div>
+ </div>
+</div></section>
+
+<section class="pad end"><div class="wrap">
+ <h2 class="rise">See it running on our laptop.</h2>
+ <p class="lead rise" style="margin-inline:auto">BITWISE stays local so it can open Logisim and keep the textbooks private.</p>
+ <div class="laptop rise">
+  <div><b>Start it</b><span>Double-click Start-BITWISE and the site opens in your browser.</span></div>
+  <div><b>Learn</b><span>Read the lesson, switch the circuit, watch each step.</span></div>
+  <div><b>Practise</b><span>Open the same circuit in Logisim, side by side.</span></div>
+ </div>
+ <a class="go rise" id="open" href="http://127.0.0.1:4173/">Open BITWISE on this laptop</a>
+</div></section>
+</main>
+<footer><div class="wrap">A Design Thinking lab project at RV College of Engineering. Video lectures belong to their authors. The open button works only on a computer where BITWISE is already running.</div></footer>
+
+<script>
+(()=>{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+document.documentElement.classList.add('js');
+const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),smooth=t=>t*t*(3-2*t);
+
+/* ---------- the zoom: five drawings, each nested inside the next ---------- */
+const cv=$('#chip'),g=cv.getContext('2d');
+const LIVE='#4fe3ac',OFF='#22345c',EDGE='#9db4e6',FILL='#0a1228';
+let W=0,H=0,dpr=1,time=0,sig={};
+const inputs=[[1,0,0],[1,1,0],[0,0,1],[1,0,1],[0,1,0],[1,1,1]];
+function signals(){
+  const [a,b,c]=inputs[still?0:Math.floor(time/2.4)%inputs.length],x=a^b,s=x^c,p=a&b,q=x&c;
+  sig={a,b,c,x,s,p,q,o:p|q};
+}
+const wire=(pts,on,w=5)=>{
+  g.lineJoin=g.lineCap='round';g.beginPath();pts.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));
+  g.strokeStyle=on?LIVE:OFF;g.lineWidth=w;g.shadowColor=LIVE;g.shadowBlur=on?14*dpr:0;g.stroke();g.shadowBlur=0;
+  if(on&&!still){g.setLineDash([2,28]);g.lineDashOffset=-time*60;g.strokeStyle='#eafff6';g.lineWidth=w*.45;g.stroke();g.setLineDash([]);}
+};
+const box=(x,y,w,h,r=16,fill=FILL,stroke='#2b4175',lw=2)=>{g.beginPath();g.roundRect(x,y,w,h,r);g.fillStyle=fill;g.fill();g.strokeStyle=stroke;g.lineWidth=lw;g.stroke();};
+const text=(t,x,y,size=24,color='#dbe6ff',align='center',font="'Space Grotesk',sans-serif")=>{g.font='600 '+size+'px '+font;g.fillStyle=color;g.textAlign=align;g.textBaseline='middle';g.fillText(t,x,y);};
+const gate=(type,x,y,w,h,lw=3)=>{
+  g.beginPath();
+  if(type==='and'){g.moveTo(x,y);g.lineTo(x+w-h/2,y);g.arc(x+w-h/2,y+h/2,h/2,-Math.PI/2,Math.PI/2);g.lineTo(x,y+h);g.closePath();}
+  else{g.moveTo(x,y);g.quadraticCurveTo(x+w*.7,y,x+w,y+h/2);g.quadraticCurveTo(x+w*.7,y+h,x,y+h);g.quadraticCurveTo(x+w*.25,y+h/2,x,y);}
+  g.fillStyle=FILL;g.fill();g.strokeStyle=EDGE;g.lineWidth=lw;g.stroke();
+  if(type==='xor'){g.beginPath();g.moveTo(x-w*.11,y);g.quadraticCurveTo(x+w*.14,y+h/2,x-w*.11,y+h);g.stroke();}
+};
+// Draw a child drawing inside its slot, fading from a simple stand-in to the detail as it grows.
+function nest(level,x,y,scale,alpha,standIn){
+  const pixels=1000*scale*g.getTransform().a/dpr,d=smooth(clamp((pixels-90)/260));
+  if(d<1&&standIn){g.save();g.globalAlpha=alpha*(1-d);standIn();g.restore();}
+  if(d>0){g.save();g.translate(x,y);g.scale(scale,scale);levels[level](alpha*d);g.restore();}
+}
+const levels=[
+ function bit(al){ /* 0 */
+  g.globalAlpha=al;const on=sig.s,pulse=still?0:Math.sin(time*3)*6;
+  const halo=g.createRadialGradient(500,300,60,500,300,330+pulse*3);
+  halo.addColorStop(0,on?'#4fe3ac66':'#86b8ff22');halo.addColorStop(1,'#0000');g.fillStyle=halo;g.fillRect(100,-100,800,800);
+  g.beginPath();g.arc(500,300,150+(on?pulse:0),0,7);g.fillStyle=on?LIVE:'#0c1630';g.fill();g.lineWidth=8;g.strokeStyle=on?'#bfffe4':'#42599a';g.stroke();
+  text(on?'1':'0',500,312,190,on?'#04160f':'#9db4e6','center',"'IBM Plex Mono',monospace");
+ },
+ function xor(al){ /* 1: the bit is this gate's output lamp */
+  g.globalAlpha=al;
+  wire([[40,220],[305,220]],sig.x,9);wire([[40,380],[305,380]],sig.c,9);wire([[600,300],[770,300]],sig.s,5);
+  gate('xor',270,150,330,300,7);
+  text(String(sig.x),70,185,44,sig.x?LIVE:'#6c80b0');text(String(sig.c),70,345,44,sig.c?LIVE:'#6c80b0');text('XOR',405,300,46,'#9db4e6');
+  nest(0,705,243,.19,al,()=>{g.beginPath();g.arc(800,300,30,0,7);g.fillStyle=sig.s?LIVE:OFF;g.fill();});
+ },
+ function fullAdder(al){ /* 2 */
+  g.globalAlpha=al;const s=sig;
+  wire([[60,70],[300,70]],s.a);wire([[140,70],[140,210],[300,210]],s.a);
+  wire([[60,110],[300,110]],s.b);wire([[180,110],[180,250],[300,250]],s.b);
+  wire([[60,350],[430,350],[430,140],[510,140]],s.c);wire([[430,310],[510,310]],s.c);
+  wire([[382,90],[450,90],[450,100],[512,100]],s.x);wire([[450,100],[450,270],[510,270]],s.x);
+  wire([[657,120],[880,120]],s.s);
+  wire([[370,230],[405,230],[405,380],[640,380],[640,340],[700,340]],s.p);
+  wire([[580,290],[660,290],[660,300],[700,300]],s.q);wire([[785,320],[880,320]],s.o);
+  gate('xor',292,55,92,70);gate('and',300,195,70,70);gate('and',510,255,70,70);gate('or',695,285,92,70);
+  text('A',36,70);text('B',36,110);text('Cin',32,350);text('Sum '+s.s,890,92,24,s.s?LIVE:EDGE,'center');text('Carry '+s.o,890,292,24,s.o?LIVE:EDGE);
+  g.beginPath();g.arc(890,120,13,0,7);g.fillStyle=s.s?LIVE:OFF;g.fill();
+  g.beginPath();g.arc(890,320,13,0,7);g.fillStyle=s.o?LIVE:OFF;g.fill();
+  // The second XOR opens into level 1. Its inputs line up with the wires above.
+  nest(1,442.6,42.9,.257,al,()=>{gate('xor',512,81,85,78);wire([[597,120],[657,120]],s.s);});
+ },
+ function ripple(al){ /* 3 */
+  g.globalAlpha=al;const {a,b,c}=sig,A=[c,a,1,0],B=[c,b,0,1];let carry=0;
+  const bits=A.map((v,i)=>{const sum=v^B[i]^carry,cin=carry;carry=(v&B[i])|((v^B[i])&cin);return {a:v,b:B[i],sum,cin,out:carry};});
+  bits.forEach((v,i)=>{
+    const x=740-i*225;
+    wire([[x+60,80],[x+60,200]],v.a,6);wire([[x+140,80],[x+140,200]],v.b,6);wire([[x+100,400],[x+100,510]],v.sum,6);
+    if(i<3)wire([[x,300],[x-25,300]],v.out,8);
+    box(x,200,200,200);
+    text('A'+i+' = '+v.a,x+60,55,22);text('B'+i+' = '+v.b,x+140,55,22);text('S'+i+' = '+v.sum,x+100,540,26,v.sum?LIVE:EDGE);
+    if(i!==1){text('full',x+100,278,30);text('adder',x+100,318,30);}
+  });
+  wire([[65,300],[30,300]],bits[3].out,8);
+  nest(2,515,252,.2,al,()=>{text('full',615,278,30);text('adder',615,318,30);});
+ },
+ function chip(al){ /* 4 */
+  g.globalAlpha=al;
+  for(let i=0;i<15;i++){const x=90+i*58;box(x,4,26,30,4,'#1a2a52','#3a548f',1);box(x,566,26,30,4,'#1a2a52','#3a548f',1);}
+  for(let i=0;i<8;i++){const y=80+i*60;box(4,y,30,26,4,'#1a2a52','#3a548f',1);box(966,y,30,26,4,'#1a2a52','#3a548f',1);}
+  box(30,30,940,540,28,'#060c1d','#3a548f',3);
+  wire([[350,170],[380,170]],sig.a,10);wire([[680,220],[710,220]],sig.s,10);wire([[210,280],[210,300]],sig.b,10);
+  wire([[340,455],[380,455]],sig.c,10);wire([[680,455],[710,455]],sig.x,10);wire([[530,380],[530,400]],sig.o,10);
+  const tag=(name,unit,x,y)=>{text(name,x,y,23,'#fff','left');text(unit,x,y+27,15,'#8fa6d6','left');};
+  box(70,60,280,220);tag('Registers','Unit 3B',90,88);
+  for(let r=0;r<4;r++)for(let c=0;c<8;c++){const on=((r*5+c*3+Math.floor(time*1.6))%7)<3;box(92+c*30,140+r*32,22,22,5,on?'#2a6b9e':'#101c3c','#2b4175',1);}
+  box(70,300,270,250);tag('Control unit','Unit 5A',90,328);
+  for(let r=0;r<6;r++){wire([[95,385+r*27],[315,385+r*27]],0,2);for(let c=0;c<9;c++){g.beginPath();g.arc(108+c*24,385+r*27,4.5,0,7);g.fillStyle=(r*3+c+Math.floor(time*2))%5<2?LIVE:'#2b4175';g.fill();}}
+  box(380,60,300,320);tag('Arithmetic unit','Units 1A and 2A',400,88);
+  nest(3,390,160,.28,al,()=>{for(let i=0;i<4;i++)box(408+i*66,216,54,56,8,'#14254a');});
+  box(380,400,300,150);tag('Instructions','Unit 4',400,428);
+  ['Move LOCA,R0','Add R0,R1','Branch>0 LOOP'].forEach((t,i)=>text(t,400,480+i*24,18,i===Math.floor(time/1.5)%3?LIVE:'#7288ba','left',"'IBM Plex Mono',monospace"));
+  box(710,60,230,490);tag('Cache','Unit 5B',730,88);
+  for(let r=0;r<13;r++){const hit=r===Math.floor(time*1.3)%13;box(730,140+r*30,50,21,4,'#1b2d5c','#2b4175',1);box(786,140+r*30,134,21,4,hit?'#1e8c68':'#101c3c','#2b4175',1);}
+ }
+];
+// Where each drawing sits inside the chip, so the camera can aim at it.
+const inside=(parent,x,y,s)=>({x:parent.x+x*parent.s,y:parent.y+y*parent.s,s:parent.s*s});
+const place=[];place[4]={x:0,y:0,s:1};place[3]=inside(place[4],390,160,.28);place[2]=inside(place[3],515,252,.2);place[1]=inside(place[2],442.6,42.9,.257);place[0]=inside(place[1],705,243,.19);
+const frames=[[500,300,760,520],[430,300,860,460],[480,215,1000,420],[500,300,1010,620],[500,300,1010,610]];
+function view(i){
+  const [cx,cy,w,h]=frames[i],p=place[i],small=W<760;
+  const top=i===0?H*.4:H*.085,room=i===0?H*.5:H*(small?.5:.68);
+  const s=Math.min(W*(small?.98:.86)/(w*p.s),room/(h*p.s));
+  return {s,cx:p.x+cx*p.s,cy:p.y+cy*p.s,sx:W/2,sy:top+room/2};
+}
+let level=0,shown=-1;
+function draw(){
+  signals();
+  const i=Math.min(3,Math.floor(level)),t=level-i,A=view(i),B=view(i+1);
+  // Zoom evenly: the scale changes by ratios and the centre keeps pace with it.
+  const s=A.s*Math.pow(B.s/A.s,t),k=(1/s-1/B.s)/(1/A.s-1/B.s);
+  const cx=B.cx+(A.cx-B.cx)*k,cy=B.cy+(A.cy-B.cy)*k,sx=A.sx+(B.sx-A.sx)*t,sy=A.sy+(B.sy-A.sy)*t;
+  g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,cv.width,cv.height);
+  g.setTransform(s*dpr,0,0,s*dpr,(sx-cx*s)*dpr,(sy-cy*s)*dpr);
+  levels[4](1);g.globalAlpha=1;
+}
+function resize(){dpr=Math.min(devicePixelRatio||1,2);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*dpr;cv.height=H*dpr;}
+const zoom=$('#zoom'),caps=$$('.cap'),rail=$$('.rail i'),intro=$('#intro'),screen=$('#screen'),path=$('#path'),stages=$$('.stage');
+function scrolled(){
+  const r=zoom.getBoundingClientRect(),raw=clamp(-r.top/(r.height-H))*4.35;
+  const seg=Math.min(3,Math.floor(raw)),f=clamp(raw-seg);
+  level=seg+smooth(clamp((f-.22)/.7));
+  if(raw>=4)level=4;
+  const now=Math.round(level);
+  caps.forEach((c,i)=>c.classList.toggle('on',now===i+1&&Math.abs(level-now)<.3));
+  $('.view').style.setProperty('--scrim',caps.some(c=>c.classList.contains('on'))?1:0);
+  if(now!==shown){shown=now;rail.forEach((e,i)=>e.classList.toggle('on',i===now));}
+  intro.style.opacity=clamp(1-level*3);$('.hint').style.opacity=clamp(1-level*2);
+  $('#progress').style.transform='scaleX('+clamp(scrollY/(document.documentElement.scrollHeight-innerHeight))+')';
+  const sc=screen.parentElement.getBoundingClientRect(),tilt=still?0:clamp((sc.top-innerHeight*.15)/(innerHeight*.8));
+  screen.style.transform='rotateX('+tilt*24+'deg) scale('+(1-tilt*.08)+')';
+  const pr=path.getBoundingClientRect(),fill=clamp((innerHeight*.65-pr.top)/pr.height);
+  path.style.setProperty('--fill',fill);
+  stages.forEach(e=>e.classList.toggle('on',e.getBoundingClientRect().top<innerHeight*.65));
+}
+let visible=true,last=0;
+new IntersectionObserver(([e])=>visible=e.isIntersecting).observe(zoom);
+function tick(now){
+  time+=Math.min(.05,(now-last)/1000);last=now;
+  if(visible)draw();
+  requestAnimationFrame(tick);
+}
+addEventListener('scroll',()=>{scrolled();if(still)draw();},{passive:true});
+addEventListener('resize',()=>{resize();scrolled();draw();});
+resize();scrolled();draw();
+if(!still)requestAnimationFrame(tick);
+document.fonts?.ready.then(draw);
+
+/* ---------- 8-bit adder ---------- */
+const value={A:45,B:27},lampsS=[],carries=[];
+['A','B'].forEach(n=>{
+  const row=$('#row'+n);
+  for(let i=7;i>=0;i--){const b=document.createElement('button');b.type='button';b.className='sw';b.dataset.n=n;b.dataset.i=i;b.setAttribute('aria-label',n+' bit '+i);b.onclick=()=>{value[n]^=1<<i;paint(true);};row.append(b);}
+  row.append(document.createElement('output'));
+});
+for(let i=8;i>=0;i--){
+  const c=document.createElement('i');$('#rowC').append(c);carries[i]=c;
+  const l=document.createElement('span');l.className='lamp';$('#rowS').append(l);lampsS[i]=l;
+}
+$('#rowS').append(document.createElement('output'));
+let timers=[];
+function paint(ripple){
+  const {A,B}=value,sum=A+B;timers.forEach(clearTimeout);timers=[];
+  $$('.sw').forEach(b=>{const on=value[b.dataset.n]>>b.dataset.i&1;b.textContent=on;b.setAttribute('aria-pressed',!!on);});
+  $('#rowA output').textContent=A;$('#rowB output').textContent=B;
+  let c=0,count=0;
+  for(let i=0;i<9;i++){
+    const set=()=>{const carryIn=i?((A&((1<<i)-1))+(B&((1<<i)-1)))>>i:0;carries[i].classList.toggle('on',!!carryIn);const bit=sum>>i&1;lampsS[i].textContent=bit;lampsS[i].classList.toggle('on',!!bit);if(i===8){$('#rowS output').textContent=sum;$('#story').innerHTML=A+' + '+B+' = '+sum+'. The carry was passed on <b>'+count+'</b> time'+(count===1?'':'s')+'.';}};
+    c=(((A>>i&1)+(B>>i&1)+c)>>1);count+=c;
+    if(ripple&&!still)timers.push(setTimeout(set,i*110));else set();
+  }
+}
+paint(false);
+
+/* ---------- showcase, survey, reveals ---------- */
+const notes=['Press an input and follow the lit wires. The same circuit opens in Logisim, already wired.','Booth, division, cache and control steps, one register change at a time.','One switch adds an everyday explanation above every lesson.','Revision sheets, flashcards, quizzes and a mock paper in the real exam pattern.'];
+const tabs=$$('.tabs button'),shots=$$('#screen img');let auto;
+const pick=i=>{tabs.forEach((t,j)=>t.setAttribute('aria-selected',i===j));shots.forEach((s,j)=>s.classList.toggle('on',i===j));$('#note').textContent=notes[i];};
+let tab=0;pick(0);
+tabs.forEach((t,i)=>t.onclick=()=>{clearInterval(auto);tab=i;pick(i);});
+if(!still)auto=setInterval(()=>pick(tab=(tab+1)%4),4500);
+const dots=$('#dots');dots.innerHTML='<i></i>'.repeat(42);
+const asks=$$('#asks button');let turn=0,cycle;
+const ask=i=>{const n=+asks[i].dataset.n;asks.forEach((a,j)=>a.setAttribute('aria-pressed',i===j));$('#n').textContent=n;[...dots.children].forEach((d,j)=>{d.style.transitionDelay=still?'0s':j*9+'ms';d.classList.toggle('on',j<n);});};
+asks.forEach((a,i)=>a.onclick=()=>{clearInterval(cycle);ask(i);});
+new IntersectionObserver(([e],o)=>{if(!e.isIntersecting)return;o.disconnect();ask(0);if(!still)cycle=setInterval(()=>ask(turn=(turn+1)%asks.length),3200);},{threshold:.4}).observe(dots);
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('seen');io.unobserve(e.target);}}),{threshold:.12});
+$$('.rise').forEach(e=>io.observe(e));
+})();
+</script>
+</body>
+</html>
